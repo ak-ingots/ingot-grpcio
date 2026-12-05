@@ -332,7 +332,7 @@ requires-dist = [
     { name = "grpcio", specifier = ">=1.84,<2" },
     { name = "grpcio-reflection", marker = "extra == 'reflection'", specifier = ">=1.84,<2" },
     { name = "grpcio-status", specifier = ">=1.84,<2" },
-    { name = "ingots", specifier = ">=0.38.0,<0.39" },
+    { name = "ingots", specifier = ">=0.39.0,<0.40" },
     { name = "protobuf", specifier = ">=6.31,<8" },
 ]
 provides-extras = ["reflection"]
@@ -356,11 +356,11 @@ dev = [
 
 [[package]]
 name = "ingots"
-version = "0.38.0"
+version = "0.39.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/f7/db/de2b5c0fafaa5a2e42407c881b4f33542ff70d8a80fe8f1a0afdc4fa63e1/ingots-0.38.0.tar.gz", hash = "sha256:b8ce7f55c515697181ba6c28170395b525c0ebd03f4e37f0bca877d881514ed1", size = 72457, upload-time = "2026-11-26T23:38:23.552Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/bb/1f/21dc22c3c2329deafd2203cd13541c8d5ba881272cf2fd56ebe1bbe6f90b/ingots-0.39.0.tar.gz", hash = "sha256:425ee9a1a0a5a8e0ea19b0760574c68efe5bf4ee37eb200cdbdc186bf7818b46", size = 73130, upload-time = "2026-12-04T23:11:06.949Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ed/f0/7e30afc30261d55a3cd796ee9c65f755c836cc5658394e0e086c7ad68270/ingots-0.38.0-py3-none-any.whl", hash = "sha256:d912fba730d647b927a441e778f408a1dff55c64925ae448d587e42b9b5e7df6", size = 102608, upload-time = "2026-11-26T23:38:22.16Z" },
+    { url = "https://files.pythonhosted.org/packages/24/fd/9721c76bd542a05c20e16b504237ee9e90465d532eb6ba02bde678a23788/ingots-0.39.0-py3-none-any.whl", hash = "sha256:f30b3ae2129a435b0a78b2ca6c93c2da4ae0151a8e2633d39e4617ed6b9b363e", size = 103245, upload-time = "2026-12-04T23:11:05.738Z" },
 ]
 
 [[package]]
