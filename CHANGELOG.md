@@ -5,6 +5,13 @@ to 0.8.0 on TestPyPI are the previous implementation.
 
 <!-- towncrier release notes start -->
 
+## [0.19.0] - 2026-12-05
+### Changed
+- On ingots 0.39: a servicer runs an operation for `ANONYMOUS` of the
+  operations by default, a caller with no permissions, in place of the
+  anonymous caller of `operations.callers`; the demo opens its echo by
+  operations requiring nothing.
+
 ## [0.18.0] - 2026-11-27
 ### Changed
 - The commands in `ingot_grpcio.cli`, the domain of the commands, its modules
