@@ -2,9 +2,10 @@
 
 __all__ = ("EchoConfigs", "EchoSettingsUnit")
 
+from ingots.puer import Slot
+
 from ingot_grpcio.settings import GrpcSettingsUnit
 from ingot_grpcio.settings.configs import GrpcConfigs
-from ingots.puer import Slot
 
 
 class EchoConfigs(GrpcConfigs):

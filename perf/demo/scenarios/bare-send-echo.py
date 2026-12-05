@@ -2,10 +2,11 @@
 
 import typing as t
 
-from load import TEXT, EchoPerfProject
-from echo.v1.echo_pb2 import SendEchoRequest
 from ingots.perf import LoadClient, LoadGroup, PerfUnit
 from ingots.puer import Slot
+
+from echo.v1.echo_pb2 import SendEchoRequest
+from load import TEXT, EchoPerfProject
 
 
 class BareSender(LoadClient["PerfProject", "BareSenderGroup"]):

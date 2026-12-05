@@ -11,6 +11,7 @@ from google.protobuf import any_pb2
 from google.protobuf.message import Message
 from google.rpc import error_details_pb2, status_pb2
 from grpc import aio
+from ingots.puer import Slot, create_entity
 
 from ingot_grpcio import GrpcProject
 from ingot_grpcio.grpc import GrpcUnit
@@ -23,7 +24,6 @@ from ingot_grpcio.grpc.errors import (
 )
 from ingot_grpcio.grpc.servers import DefaultGrpcServer, GrpcServersUnit
 from ingot_grpcio.grpc.services import GrpcService, GrpcServicer
-from ingots.puer import Slot, create_entity
 
 from .proto import tst_pb2_grpc
 from .proto.tst_pb2 import EchoReply, EchoRequest

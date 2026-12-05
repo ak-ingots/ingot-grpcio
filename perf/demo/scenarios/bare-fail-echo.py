@@ -3,12 +3,13 @@
 import typing as t
 
 import grpc
-
-from load import TEXT, EchoPerfProject
-from echo.v1.echo_pb2 import FailEchoRequest
-from ingot_grpcio.grpc.errors import GrpcError
 from ingots.perf import LoadClient, LoadGroup, PerfUnit
 from ingots.puer import Slot
+
+from ingot_grpcio.grpc.errors import GrpcError
+
+from echo.v1.echo_pb2 import FailEchoRequest
+from load import TEXT, EchoPerfProject
 
 
 class BareFailer(LoadClient["PerfProject", "BareFailerGroup"]):

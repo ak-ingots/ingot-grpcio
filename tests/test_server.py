@@ -9,14 +9,14 @@ from unittest import mock
 
 import grpc
 from grpc import aio
+from ingots.defaults.cli import CommandRunner
+from ingots.puer import Slot
 
 from ingot_grpcio import GrpcProject
 from ingot_grpcio.grpc import GrpcUnit
 from ingot_grpcio.grpc.clients import DefaultGrpcClient
 from ingot_grpcio.grpc.servers import DefaultGrpcServer, GrpcServersUnit
 from ingot_grpcio.grpc.services import GrpcService, GrpcServicer
-from ingots.puer import Slot
-from ingots.defaults.cli import CommandRunner
 
 from .proto import tst_pb2_grpc
 from .proto.tst_pb2 import EchoReply, EchoRequest
