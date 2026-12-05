@@ -8,19 +8,13 @@ from ingots.defaults.operations import BaseOperation, OperationMetadata, Permiss
 
 from .errors import EchoFailedError
 
-if t.TYPE_CHECKING:
-    from . import EchoUnit
-
 
 class BaseEchoOperation(BaseOperation[str, str]):
-    """An operation of the echo, anyone may run."""
-
-    parent: "EchoUnit"
+    """An operation of the echo, anyone may run: it requires nothing."""
 
     @t.override
     def _get_permissions(self) -> Permissions:
-        permissions = self.parent.permissions
-        return permissions(permissions.flags.CAN_ECHO)
+        return Permissions()
 
 
 class SendEchoOperation(BaseEchoOperation):

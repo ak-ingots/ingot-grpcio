@@ -21,7 +21,7 @@ A library (ADR 0003), Python >= 3.14, part of the
   - `services/`: `GrpcService`, a descriptor naming a service by its
     generated stub and its optional servicer; a `GrpcServicer` holding the
     RPCs, running an operation for the caller its hook `_get_caller` tells,
-    the anonymous one of `operations.callers` here; a binding, a plain class
+    `ANONYMOUS` of the operations here; a binding, a plain class
     of them, and a `GrpcServicesOwner` extending it giving each its servicer
     or stub; `export.py`, the services of servers as a `FileDescriptorSet`,
     by `grpc export`.

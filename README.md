@@ -196,9 +196,8 @@ GrpcService(demo_pb2_grpc.EchoStub, LoudEcho)` with `LoudEcho(Echo)`.
 
 An RPC runs an operation of the project by `run_operation()`, for the
 caller of the call, which the servicer tells by its hook `_get_caller()`,
-the anonymous one of the project in `GrpcServicer`,
-`operations.callers.get_anonymous()`, with what the application gives
-anyone: how a call tells its caller, a token, a certificate, is of the
+the anonymous one in `GrpcServicer`, `ANONYMOUS` of the operations of
+ingots, running only what requires nothing: how a call tells its caller, a token, a certificate, is of the
 application or of an addon, which overrides the hook:
 
 ```python

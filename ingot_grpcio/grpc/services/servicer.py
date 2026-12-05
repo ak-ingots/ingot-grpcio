@@ -4,6 +4,7 @@ __all__ = ("GrpcServicer",)
 
 import typing as t
 
+from ingots.defaults.operations import ANONYMOUS
 from ingots.puer import Entity
 
 if t.TYPE_CHECKING:
@@ -27,9 +28,9 @@ class GrpcServicer(Entity):
 
     An RPC runs an operation of the project by :meth:`run_operation`, for
     the caller of the call that :meth:`_get_caller` tells, the anonymous one
-    of the project here, with what the application gives anyone: how a call
-    tells its caller, a token, a certificate, is of the application or of an
-    addon, which overrides the hook.
+    here, ``ANONYMOUS`` of the operations, running only what requires
+    nothing: how a call tells its caller, a token, a certificate, is of the
+    application or of an addon, which overrides the hook.
     """
 
     project: "Project"
@@ -43,14 +44,14 @@ class GrpcServicer(Entity):
     ) -> ResultType:
         """Runs an operation for the caller of a call."""
         operations = self.project.operations
-        metadata = operations.create_metadata(await self._get_caller(context))
+        metadata = operations.create_metadata(caller=await self._get_caller(context))
         return await operations.runner.run(factory, parameters, metadata)
 
     async def _get_caller(
         self, context: "aio.ServicerContext[t.Any, t.Any]"
     ) -> "Caller":
         """
-        The caller of a call, of what it bears: the anonymous one here, of
-        ``operations.callers``, with what the application gives anyone.
+        The caller of a call, of what it bears: the anonymous one here,
+        with no permissions.
         """
-        return self.project.operations.callers.get_anonymous()
+        return ANONYMOUS

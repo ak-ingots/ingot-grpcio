@@ -11,9 +11,8 @@ from ingot_grpcio.grpc.services import GrpcService
 from ingots.defaults.operations import (
     BaseOperation,
     Caller,
-    CallersProvider,
     OperationMetadata,
-    OperationsUnit,
+    OperationPermissionsError,
     OperationsOwner,
     PermissionFlags,
     Permissions,
@@ -52,18 +51,6 @@ class TstUnit(OperationsOwner, Unit):
 
 # who may greet, of the domain of the unit, tst
 GREETER: t.Final = Permissions({"tst": TstUnit.Flags.CAN_GREET})
-
-
-class TstCallers(CallersProvider):
-    """Anyone may greet."""
-
-    @t.override
-    def _get_anonymous_permissions(self) -> Permissions:
-        return super()._get_anonymous_permissions() | GREETER
-
-
-class TstOperationsUnit(OperationsUnit):
-    callers = Slot(TstCallers)
 
 
 class AnonymousEcho(Echo):
@@ -113,7 +100,6 @@ class TstGrpcUnit(GrpcUnit):
 
 
 class TstProject(GrpcProject):
-    operations = Slot(TstOperationsUnit)
     grpc = Slot(TstGrpcUnit)
     tst = Slot(TstUnit)
 
@@ -149,9 +135,11 @@ class OperationsTestCase(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(reply.text, "hi, alice")
 
-    async def test_the_caller_is_the_anonymous_one_of_the_project(self) -> None:
-        # with what the project gives anyone: greeting
+    async def test_the_caller_is_the_anonymous_one(self) -> None:
+        # with no permissions: refused what requires one
         project = TstProject()
         servicer = create_entity(AnonymousEcho, project)
-        reply = await servicer.Unary(EchoRequest(text="hi"), mock.Mock())
-        self.assertEqual(reply.text, "hi, anonymous")
+        with self.assertLogs("ingots.defaults.operations", "INFO"):
+            with self.assertRaises(OperationPermissionsError) as raised:
+                await servicer.Unary(EchoRequest(text="hi"), mock.Mock())
+        self.assertEqual(raised.exception.caller.uid, "anonymous")
