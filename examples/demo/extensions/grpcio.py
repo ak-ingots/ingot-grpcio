@@ -9,6 +9,12 @@ import typing as t
 
 import grpc
 from grpc import aio
+from ingots.puer import Slot
+
+from ingot_grpcio.grpc import GrpcUnit
+from ingot_grpcio.grpc.errors import BaseStaticGrpcErrorPolicy, GrpcErrorsUnit
+from ingot_grpcio.grpc.servers import DefaultGrpcServer, GrpcServersUnit
+from ingot_grpcio.grpc.services import GrpcService, GrpcServicer
 
 from echo import EchoFailedError
 from echo.v1 import echo_pb2_grpc
@@ -18,11 +24,6 @@ from echo.v1.echo_pb2 import (
     SendEchoRequest,
     SendEchoResponse,
 )
-from ingot_grpcio.grpc import GrpcUnit
-from ingot_grpcio.grpc.errors import BaseStaticGrpcErrorPolicy, GrpcErrorsUnit
-from ingot_grpcio.grpc.servers import DefaultGrpcServer, GrpcServersUnit
-from ingot_grpcio.grpc.services import GrpcService, GrpcServicer
-from ingots.puer import Slot
 
 if t.TYPE_CHECKING:
     from project import EchoProject

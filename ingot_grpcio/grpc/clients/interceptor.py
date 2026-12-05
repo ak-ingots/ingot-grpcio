@@ -7,8 +7,13 @@ import typing as t
 from grpc import aio
 
 if t.TYPE_CHECKING:
-    from collections.abc import AsyncIterable, AsyncIterator, Awaitable, Callable
-    from collections.abc import Iterable
+    from collections.abc import (
+        AsyncIterable,
+        AsyncIterator,
+        Awaitable,
+        Callable,
+        Iterable,
+    )
 
     from ingot_grpcio.grpc.errors import ClientGrpcErrorHandler
 

@@ -68,6 +68,7 @@ dev = [
     "flake8",
     "flake8-class-attributes-order",
     "flake8-pyproject",
+    "isort",
     "grpcio-reflection",
     "grpcio-tools>=1.84.1",
     "mypy",
@@ -81,6 +82,11 @@ changelog = ["towncrier"]
 [tool.black]
 line-length = 88
 extend-exclude = "_pb2(_grpc)?\\.pyi?$"
+
+[tool.isort]
+profile = "black"
+known_local_folder = ["tests", "client", "echo", "extensions", "load", "project"]
+extend_skip_glob = ["*_pb2.py", "*_pb2.pyi", "*_pb2_grpc.py", "*_pb2_grpc.pyi"]
 
 [tool.flake8]
 exclude = [".git", ".venv", "*_pb2.py", "*_pb2_grpc.py", "*_pb2.pyi", "*_pb2_grpc.pyi"]

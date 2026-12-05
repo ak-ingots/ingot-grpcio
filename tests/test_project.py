@@ -5,13 +5,14 @@ import typing as t
 import unittest
 from unittest import mock
 
+from ingots.defaults import Project
+from ingots.defaults.cli import CommandRunner
+
 import ingot_grpcio
 from ingot_grpcio.__main__ import main
 from ingot_grpcio.logging import GrpcLoggingUnit
 from ingot_grpcio.settings import GrpcSettingsUnit
 from ingot_grpcio.settings.configs import GrpcConfigs
-from ingots.defaults import Project
-from ingots.defaults.cli import CommandRunner
 
 
 class ProjectTestCase(unittest.TestCase):

@@ -9,12 +9,12 @@ import grpc
 from google.protobuf import descriptor_pb2
 from grpc import aio
 from grpc_reflection.v1alpha import reflection_pb2, reflection_pb2_grpc
+from ingots.puer import Slot
 
 from ingot_grpcio import GrpcProject
 from ingot_grpcio.grpc import GrpcUnit
 from ingot_grpcio.grpc.servers import DefaultGrpcServer, GrpcServersUnit
 from ingot_grpcio.grpc.services import GrpcService
-from ingots.puer import Slot
 
 from .proto import tst_pb2_grpc
 from .test_server import Echo

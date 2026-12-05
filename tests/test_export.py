@@ -11,14 +11,14 @@ import unittest
 from unittest import mock
 
 from google.protobuf import descriptor_pb2
+from ingots.defaults.cli import CommandRunner
+from ingots.puer import Slot
 
 from ingot_grpcio import GrpcProject
 from ingot_grpcio.grpc import GrpcUnit
 from ingot_grpcio.grpc.servers import DefaultGrpcServer, GrpcServersUnit
 from ingot_grpcio.grpc.services import GrpcService, build_descriptor_set
 from ingot_grpcio.grpc.services.export import iter_with_imports
-from ingots.puer import Slot
-from ingots.defaults.cli import CommandRunner
 
 from .proto import tst_pb2_grpc
 from .test_server import Echo, Ping

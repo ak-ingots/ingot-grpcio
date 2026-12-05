@@ -9,8 +9,9 @@ settings, the logging and gRPC.
 
 __all__ = ("EchoProject",)
 
-from ingot_grpcio import GrpcProject
 from ingots.puer import Slot
+
+from ingot_grpcio import GrpcProject
 
 from echo import EchoUnit
 from extensions.grpcio import EchoGrpcUnit

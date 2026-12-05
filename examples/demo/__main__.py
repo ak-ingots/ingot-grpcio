@@ -5,8 +5,8 @@ The commands of the echo, from its root: ``python . components run-forever
 
 import sys
 
-from ingots.defaults.logging import configure_startup_logging
 from ingots.defaults.cli import CommandRunner
+from ingots.defaults.logging import configure_startup_logging
 
 from project import EchoProject
 
