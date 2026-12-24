@@ -1,0 +1,39 @@
+import importlib
+import importlib.util
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+PACKAGE = "@PARENT@.@PYTHON_NAME@.v1"
+
+# the wheel test installs the wheel alone, without the tools of development
+HAS_PROTOC = importlib.util.find_spec("grpc_tools") is not None
+
+
+@unittest.skipUnless(HAS_PROTOC, "grpcio-tools is not installed")
+class @CLASS_NAME@ContractTestCase(unittest.TestCase):
+    def test_the_contract_compiles(self) -> None:
+        file = importlib.import_module(PACKAGE).__file__
+        assert file is not None
+        directory = Path(file).parent
+        root = directory.parents[PACKAGE.count(".")]
+        proto = directory.relative_to(root) / "@PYTHON_NAME@.proto"
+        with tempfile.TemporaryDirectory() as out:
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "grpc_tools.protoc",
+                    f"-I{root}",
+                    f"--python_out={out}",
+                    f"--grpc_python_out={out}",
+                    str(proto),
+                ],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            generated = Path(out) / directory.relative_to(root)
+            self.assertTrue((generated / "@PYTHON_NAME@_pb2_grpc.py").is_file())

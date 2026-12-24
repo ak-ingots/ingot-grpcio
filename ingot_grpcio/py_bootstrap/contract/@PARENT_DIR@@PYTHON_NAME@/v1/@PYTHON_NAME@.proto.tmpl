@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+package @PARENT@.@PYTHON_NAME@.v1;
+
+service @CLASS_NAME@ {
+  rpc @RPC_CLASS@(@RPC_CLASS@Request) returns (@RPC_CLASS@Response) {}
+}
+
+message @RPC_CLASS@Request {}
+
+message @RPC_CLASS@Response {}

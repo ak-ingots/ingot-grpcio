@@ -378,6 +378,25 @@ client, which logs it at `DEBUG`. A subclass in
 `server_handler = Slot(...)` or `client_handler = Slot(...)` changes how,
 its logging for one (`_log()`).
 
+### Bootstraps
+
+The addon ships bootstraps of [ak-py-bootstrap](https://ak-py-bootstrap.readthedocs.io/en/stable/)
+for what an application writes once for each service. The tool needs the
+addon next to it, or `uv run bootstrap` in a package with `ak-py-bootstrap`
+among its dev dependencies:
+
+```sh
+uvx --from ak-py-bootstrap --with ingot-grpcio bootstrap describe ingot-grpcio/contract
+uvx --from ak-py-bootstrap --with ingot-grpcio bootstrap build ingot-grpcio/contract \
+    --name order --parent ingot_shop.api --rpc get-order
+```
+
+`ingot-grpcio/contract` writes the proto file of a service with its first
+RPC, `ingot_shop/api/order/v1/order.proto`, in the package
+`ingot_shop.api.order.v1` as the ADRs of the ecosystem name it, and a test
+that compiles it. Add the file to `make proto`, run it for the stubs, then
+write the servicer over them.
+
 ### Configs
 
 Set as environment variables with the prefix of the project
