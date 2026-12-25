@@ -48,6 +48,9 @@ ecosystem = "https://github.com/ak-ingots/ingots-libs"
 [project.optional-dependencies]
 reflection = ["grpcio-reflection>=1.84,<2"]
 
+[project.entry-points.py_bootstrap]
+ingot-grpcio = "ingot_grpcio.py_bootstrap"
+
 [build-system]
 requires = ["uv_build>=0.13.5,<0.14"]
 build-backend = "uv_build"
@@ -76,6 +79,7 @@ dev = [
     "types-grpcio>=1.84.0.20261021",
     "types-grpcio-status>=1.0.0.20260408",
     "types-protobuf>=7.35.1.20260906",
+    "ak-py-bootstrap>=0.13.0,<0.14",
 ]
 changelog = ["towncrier"]
 

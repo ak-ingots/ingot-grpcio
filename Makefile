@@ -38,8 +38,10 @@ wheel-test: all  ## unittest on the built wheel, once per interpreter in PYTHONS
 	@$(MAKE) --no-print-directory installed-test WHEEL="$$(echo dist/*.whl)"
 
 # grpcio-tools comes too, for the tests that generate code: the README for
-# consumers among them.
+# consumers and the bootstraps among them. The tests of the bootstraps import
+# ak-py-bootstrap too: the same range as the dev group of pyproject.toml.
 TOOLS ?= grpcio-tools
+TEST_DEPS ?= ak-py-bootstrap>=0.13.0,<0.14
 
 # The tests of tests/ on WHEEL, with TOOLS, once per interpreter in PYTHONS: for `wheel-test`
 # and for the workflow `index-test` of the meta repository, which the `release`
@@ -52,7 +54,7 @@ installed-test:
 		tmp=$$(mktemp -d); \
 		trap 'rm -rf "$$tmp"' EXIT; \
 		uv venv --quiet --python $$py "$$tmp/venv"; \
-		uv pip install --quiet --python "$$tmp/venv/bin/python" "$(WHEEL)[$(EXTRAS)]" $(TOOLS); \
+		uv pip install --quiet --python "$$tmp/venv/bin/python" "$(WHEEL)[$(EXTRAS)]" $(TOOLS) "$(TEST_DEPS)"; \
 		cp -r tests README.md "$$tmp/"; \
 		(cd "$$tmp" && INGOT_GRPCIO_WHEEL_TEST=1 venv/bin/python -m unittest discover -s tests -t .); \
 		rm -rf "$$tmp"; \
