@@ -5,6 +5,16 @@ to 0.8.0 on TestPyPI are the previous implementation.
 
 <!-- towncrier release notes start -->
 
+## [0.21.0] - 2026-12-25
+### Added
+- Added the bootstrap `ingot-grpcio/contract`, the proto file of a service with its first RPC and a test that compiles it.
+- Added the bootstrap `ingot-grpcio/error-policy`, the policy of an exception with its status code, `ErrorInfo` domain and reason, and a test running it through the errors unit.
+- Added the bootstrap `ingot-grpcio/project`, a project that serves gRPC: its settings, logging and gRPC units, the project, an entry point and a test, flat or as a package.
+- Added the bootstrap `ingot-grpcio/servicer`, the servicer of a service running the operation of its RPC, with its binding and a test serving it on a free port.
+
+### Changed
+- On ingots 0.41.
+
 ## [0.20.0] - 2026-12-24
 ### Changed
 - On ingots 0.40.
