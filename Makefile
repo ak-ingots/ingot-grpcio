@@ -41,7 +41,7 @@ wheel-test: all  ## unittest on the built wheel, once per interpreter in PYTHONS
 # consumers and the bootstraps among them. The tests of the bootstraps import
 # ak-py-bootstrap too: the same range as the dev group of pyproject.toml.
 TOOLS ?= grpcio-tools
-TEST_DEPS ?= ak-py-bootstrap>=0.13.0,<0.14
+TEST_DEPS ?= ak-py-bootstrap>=0.14.0,<0.15
 
 # The tests of tests/ on WHEEL, with TOOLS, once per interpreter in PYTHONS: for `wheel-test`
 # and for the workflow `index-test` of the meta repository, which the `release`

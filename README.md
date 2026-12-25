@@ -414,6 +414,17 @@ of what is left, with the binding in the server of the project
 (`class AppGrpcServer(OrderGrpcBinding, DefaultGrpcServer)`). The operation
 takes the request message as its parameters.
 
+`ingot-grpcio/project` writes the project of an application that serves gRPC,
+over `ingots/project` (which it includes, with its `--name` and `--parent`):
+the settings, logging and gRPC units over those of the addon, the default
+server with no binding yet, an entry point and a test. With no name it is a
+flat application; with one, a package:
+
+```sh
+uvx --from ak-py-bootstrap --with ingot-grpcio bootstrap build ingot-grpcio/project \
+    --name demo-shop --parent shop
+```
+
 `ingot-grpcio/error-policy` writes the policy of an exception of the
 domain, with its status code, and the domain and reason of its `ErrorInfo`:
 
