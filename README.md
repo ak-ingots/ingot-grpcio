@@ -395,7 +395,24 @@ uvx --from ak-py-bootstrap --with ingot-grpcio bootstrap build ingot-grpcio/cont
 RPC, `ingot_shop/api/order/v1/order.proto`, in the package
 `ingot_shop.api.order.v1` as the ADRs of the ecosystem name it, and a test
 that compiles it. Add the file to `make proto`, run it for the stubs, then
-write the servicer over them.
+build the servicer over them:
+
+```sh
+uvx --from ak-py-bootstrap --with ingot-grpcio bootstrap build ingot-grpcio/servicer \
+    --name order --parent ingot_shop.transport --contract ingot_shop.api.order.v1 \
+    --rpc get-order --project ingot_shop.project.ShopProject --unit orders
+```
+
+The order is `contract`, `make proto`, `servicer`: the servicer imports the
+generated `order_pb2_grpc`. `ingot-grpcio/servicer` writes
+`ingot_shop/transport/order.py`, `OrderServicer` running the operation
+`op_get_order` of the unit `orders` of the project, and `OrderGrpcBinding`,
+and a test serving it on a free port. Its package is of its own, never the
+contract package, and never a top-level `grpc`, which would hide grpcio.
+The module fails `mypy` until the unit has the operation: that is the list
+of what is left, with the binding in the server of the project
+(`class AppGrpcServer(OrderGrpcBinding, DefaultGrpcServer)`). The operation
+takes the request message as its parameters.
 
 ### Configs
 

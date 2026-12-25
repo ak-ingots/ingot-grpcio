@@ -1,0 +1,28 @@
+import typing as t
+
+from grpc import aio
+from ingot_grpcio.grpc.services import GrpcService, GrpcServicer
+
+from @CONTRACT@ import @PYTHON_NAME@_pb2_grpc
+from @CONTRACT@.@PYTHON_NAME@_pb2 import @RPC_CLASS@Request, @RPC_CLASS@Response
+
+if t.TYPE_CHECKING:
+    from @PROJECT_MODULE@ import @PROJECT_CLASS@
+
+
+class @CLASS_NAME@Servicer(GrpcServicer, @PYTHON_NAME@_pb2_grpc.@CLASS_NAME@Servicer):
+    project: "@PROJECT_CLASS@"
+
+    @t.override
+    async def @RPC_CLASS@(
+        self,
+        request: @RPC_CLASS@Request,
+        context: aio.ServicerContext[@RPC_CLASS@Request, @RPC_CLASS@Response],
+    ) -> @RPC_CLASS@Response:
+        operation = self.project.@UNIT@.op_@RPC_PYTHON@
+        await self.run_operation(operation, request, context)
+        return @RPC_CLASS@Response()
+
+
+class @CLASS_NAME@GrpcBinding:
+    @PYTHON_NAME@ = GrpcService(@PYTHON_NAME@_pb2_grpc.@CLASS_NAME@Stub, @CLASS_NAME@Servicer)
