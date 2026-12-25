@@ -35,7 +35,7 @@ dependencies = [
     "googleapis-common-protos>=1.70,<2",
     "grpcio>=1.84,<2",
     "grpcio-status>=1.84,<2",
-    "ingots>=0.40.0,<0.41",
+    "ingots>=0.41.0,<0.42",
     "protobuf>=6.31,<8",
 ]
 
@@ -79,7 +79,7 @@ dev = [
     "types-grpcio>=1.84.0.20261021",
     "types-grpcio-status>=1.0.0.20260408",
     "types-protobuf>=7.35.1.20260906",
-    "ak-py-bootstrap>=0.13.0,<0.14",
+    "ak-py-bootstrap>=0.14.0,<0.15",
 ]
 changelog = ["towncrier"]
 

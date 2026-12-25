@@ -1,0 +1,28 @@
+"""
+gRPC in the project: its errors, and the default server with the bindings
+of the services it serves.
+"""
+
+__all__ = ("@CLASS_NAME@GrpcUnit",)
+
+from ingot_grpcio.grpc import GrpcUnit
+from ingot_grpcio.grpc.errors import GrpcErrorsUnit
+from ingot_grpcio.grpc.servers import DefaultGrpcServer, GrpcServersUnit
+from ingots.puer import Slot
+
+
+class @CLASS_NAME@GrpcServer(DefaultGrpcServer):
+    """The default server: the bindings of the services go before it."""
+
+
+class @CLASS_NAME@GrpcErrorsUnit(GrpcErrorsUnit):
+    """The policies of the errors of the project go into its slots."""
+
+
+class @CLASS_NAME@GrpcServersUnit(GrpcServersUnit):
+    default = Slot(@CLASS_NAME@GrpcServer)
+
+
+class @CLASS_NAME@GrpcUnit(GrpcUnit):
+    errors = Slot(@CLASS_NAME@GrpcErrorsUnit)
+    servers = Slot(@CLASS_NAME@GrpcServersUnit)
