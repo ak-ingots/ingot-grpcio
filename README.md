@@ -414,6 +414,21 @@ of what is left, with the binding in the server of the project
 (`class AppGrpcServer(OrderGrpcBinding, DefaultGrpcServer)`). The operation
 takes the request message as its parameters.
 
+`ingot-grpcio/error-policy` writes the policy of an exception of the
+domain, with its status code, and the domain and reason of its `ErrorInfo`:
+
+```sh
+uvx --from ak-py-bootstrap --with ingot-grpcio bootstrap build ingot-grpcio/error-policy \
+    --name order-failed --parent ingot_shop.errors.policies \
+    --exception ingot_shop.errors.OrderFailedError --error-domain shop.example.com
+```
+
+It writes `OrderFailedErrorPolicy` (`FAILED_PRECONDITION` by default, `--code`
+names another; the reason `ORDER_FAILED_ERROR` by default, `--reason` gives
+one) and a test that runs it through a `GrpcErrorsUnit`. What is left is the
+slot in the errors unit of the project, `order_failed =
+Slot(OrderFailedErrorPolicy)`.
+
 ### Configs
 
 Set as environment variables with the prefix of the project

@@ -1,0 +1,44 @@
+import grpc
+from ingot_grpcio import GrpcProject
+from ingot_grpcio.grpc import GrpcUnit
+from ingot_grpcio.grpc.errors import GrpcError, GrpcErrorsUnit
+from ingots.puer import Slot
+from ingots.testing import ProjectFixture, ProjectTestCase
+
+from @EXCEPTION_MODULE@ import @EXCEPTION_CLASS@
+from @IMPORT_PATH@ import @CLASS_NAME@ErrorPolicy
+
+
+class @CLASS_NAME@Raised(@EXCEPTION_CLASS@):
+    """The exception of the domain, built with no arguments of its own."""
+
+    def __init__(self) -> None:
+        Exception.__init__(self, "it failed")
+
+
+class Tiny@CLASS_NAME@ErrorsUnit(GrpcErrorsUnit):
+    @PYTHON_NAME@ = Slot(@CLASS_NAME@ErrorPolicy)
+
+
+class Tiny@CLASS_NAME@GrpcUnit(GrpcUnit):
+    errors = Slot(Tiny@CLASS_NAME@ErrorsUnit)
+
+
+class Tiny@CLASS_NAME@Project(GrpcProject):
+    grpc = Slot(Tiny@CLASS_NAME@GrpcUnit)
+
+
+class @CLASS_NAME@ErrorPolicyTestCase(ProjectTestCase):
+    project = ProjectFixture(Tiny@CLASS_NAME@Project)
+
+    async def test_the_exception_is_its_status(self) -> None:
+        errors = self.project.grpc.errors
+        error = @CLASS_NAME@Raised()
+        self.assertIs(errors.server_handler.find_policy(error), errors.@PYTHON_NAME@)
+        status = errors.server_handler.handle(error, "test")
+        decoded = errors.client_handler.decode(status)
+        self.assertIsInstance(decoded, GrpcError)
+        self.assertEqual(decoded.code, grpc.StatusCode.@CODE@)
+        self.assertEqual(decoded.domain, "@ERROR_DOMAIN@")
+        self.assertEqual(decoded.reason, "@REASON@")
+        self.assertEqual(decoded.message, "it failed")
