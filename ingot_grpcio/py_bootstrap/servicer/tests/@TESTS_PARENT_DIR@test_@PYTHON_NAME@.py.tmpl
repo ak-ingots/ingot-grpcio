@@ -1,0 +1,89 @@
+import os
+import socket
+import typing as t
+import unittest
+from unittest import mock
+
+from grpc import aio
+from ingot_grpcio import GrpcProject
+from ingot_grpcio.grpc import GrpcUnit
+from ingot_grpcio.grpc.servers import DefaultGrpcServer, GrpcServersUnit
+from ingots.defaults.operations import BaseOperation, OperationMetadata, Permissions
+from ingots.puer import Factory, Slot, Unit
+
+from @CONTRACT@ import @PYTHON_NAME@_pb2_grpc
+from @CONTRACT@.@PYTHON_NAME@_pb2 import @RPC_CLASS@Request, @RPC_CLASS@Response
+from @IMPORT_PATH@ import @CLASS_NAME@GrpcBinding
+
+RECEIVED: list[@RPC_CLASS@Request] = []
+
+
+class Tiny@RPC_CLASS@Operation(BaseOperation[@RPC_CLASS@Request, None]):
+    @t.override
+    def _get_permissions(self) -> Permissions:
+        return Permissions()
+
+    @t.override
+    async def _run(
+        self, parameters: @RPC_CLASS@Request, metadata: OperationMetadata
+    ) -> None:
+        RECEIVED.append(parameters)
+
+
+class Tiny@CLASS_NAME@Unit(Unit):
+    op_@RPC_PYTHON@ = Factory(Tiny@RPC_CLASS@Operation)
+
+
+class Tiny@CLASS_NAME@GrpcServer(@CLASS_NAME@GrpcBinding, DefaultGrpcServer):
+    pass
+
+
+class Tiny@CLASS_NAME@GrpcServersUnit(GrpcServersUnit):
+    default = Slot(Tiny@CLASS_NAME@GrpcServer)
+
+
+class Tiny@CLASS_NAME@GrpcUnit(GrpcUnit):
+    servers = Slot(Tiny@CLASS_NAME@GrpcServersUnit)
+
+
+class Tiny@CLASS_NAME@Project(GrpcProject):
+    grpc = Slot(Tiny@CLASS_NAME@GrpcUnit)
+    @UNIT@ = Slot(Tiny@CLASS_NAME@Unit)
+
+
+def find_free_port() -> int:
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return t.cast(int, sock.getsockname()[1])
+
+
+class @CLASS_NAME@ServicerTestCase(unittest.IsolatedAsyncioTestCase):
+    @t.override
+    async def asyncSetUp(self) -> None:
+        RECEIVED.clear()
+        self.port = find_free_port()
+        self.enterContext(
+            mock.patch.dict(
+                os.environ,
+                {
+                    "INGOT_GRPC_DEFAULT_LISTEN_HOST": "127.0.0.1",
+                    "INGOT_GRPC_DEFAULT_PORT": str(self.port),
+                    "INGOT_IS_PRINT_CONFIGS": "off",
+                },
+                clear=True,
+            )
+        )
+        # the logging is not under test: keep the handlers of the test run
+        self.enterContext(mock.patch("logging.config.dictConfig"))
+
+    async def test_the_servicer_runs_the_operation_of_the_rpc(self) -> None:
+        project = Tiny@CLASS_NAME@Project()
+        await project._configure()
+        self.addAsyncCleanup(project._do_shut_down)
+        await project.grpc.servers.default
+        async with aio.insecure_channel(f"127.0.0.1:{self.port}") as channel:
+            stub = @PYTHON_NAME@_pb2_grpc.@CLASS_NAME@Stub(channel)
+            request = @RPC_CLASS@Request()
+            response = await stub.@RPC_CLASS@(request)
+        self.assertEqual(response, @RPC_CLASS@Response())
+        self.assertEqual(RECEIVED, [request])

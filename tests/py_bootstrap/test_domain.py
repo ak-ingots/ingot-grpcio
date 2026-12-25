@@ -1,3 +1,4 @@
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -13,6 +14,7 @@ from py_bootstrap.testing import BootstrapContractMixin, built
 black = __import__("black") if find_spec("black") else None
 
 REF = "ingot-grpcio/contract"
+SERVICER = "ingot-grpcio/servicer"
 
 # a name and an rpc of usual lengths; black leaves their files as they are
 SHORT = {"name": "order", "parent": "ingot_shop", "rpc": "get-order"}
@@ -24,9 +26,36 @@ LONG = {
 }
 
 
+PROJECT = "ingot_shop.project.ShopProject"
+SV_SHORT = {
+    "name": "order",
+    "parent": "ingot_shop.grpc",
+    "contract": "ingot_shop.api.order.v1",
+    "rpc": "get-order",
+    "project": PROJECT,
+    "unit": "orders",
+}
+SV_DEEP = {
+    "name": "demo-shop",
+    "parent": "ingot_shop.contrib.transports.grpcio",
+    "contract": "ingot_shop.api.demo_shop.v1",
+    "rpc": "get-order",
+    "project": PROJECT,
+    "unit": "orders",
+}
+SV_LONG = {
+    "name": "payment-gateway-adapter",
+    "parent": "ingot_shop.contrib.transports.grpcio",
+    "contract": "ingot_shop.api.payment_gateway_adapter.v1",
+    "rpc": "list-all-the-pending-orders-for-customer",
+    "project": "ingot_shop.contrib.shop.project.PaymentShopProject",
+    "unit": "payment_orders",
+}
+
+
 class DomainTestCase(BootstrapContractMixin, unittest.TestCase):
     DOMAIN = "ingot-grpcio"
-    PARAMS = {REF: DEEP}
+    PARAMS = {REF: DEEP, SERVICER: SV_DEEP}
 
 
 class FilesTestCase(unittest.TestCase):
@@ -193,3 +222,303 @@ class NextStepsTestCase(unittest.TestCase):
         self.assertIn("ingot_shop/api/orders/demo_shop/v1/demo_shop.proto", text)
         self.assertIn("ingot_shop.api.orders.demo_shop", text)
         self.assertIn("A new package `ingot_shop.api.orders` needs", text)
+
+
+class ContractSharedParamsTestCase(unittest.TestCase):
+    """The contract keeps working on the RpcParams it shares with the servicer."""
+
+    def test_the_contract_still_builds_its_rpc_class_from_the_shared_params(
+        self,
+    ) -> None:
+        with built(REF, SHORT) as out:
+            text = (out / "ingot_shop/order/v1/order.proto").read_text()
+        self.assertIn("rpc GetOrder(GetOrderRequest) returns (GetOrderResponse)", text)
+
+    def test_the_contract_does_not_ask_for_the_params_of_the_servicer(self) -> None:
+        for key in ("contract", "project", "unit"):
+            self.assertNotIn(key, SHORT)
+        with built(REF, SHORT):
+            pass
+
+
+class ServicerFilesTestCase(unittest.TestCase):
+    def test_the_module_goes_into_its_parent(self) -> None:
+        cases = (
+            (SV_SHORT, "ingot_shop/grpc/order.py"),
+            (SV_DEEP, "ingot_shop/contrib/transports/grpcio/demo_shop.py"),
+        )
+        for params, path in cases:
+            with self.subTest(params=params), built(SERVICER, params) as out:
+                self.assertTrue((out / path).is_file())
+
+    def test_the_test_mirrors_the_parent_below_its_first_part(self) -> None:
+        cases = (
+            (SV_SHORT, "tests/grpc/test_order.py"),
+            (SV_DEEP, "tests/contrib/transports/grpcio/test_demo_shop.py"),
+        )
+        for params, path in cases:
+            with self.subTest(params=params), built(SERVICER, params) as out:
+                self.assertTrue((out / path).is_file())
+
+    def test_a_parent_of_one_part_puts_the_test_in_the_root_of_the_tests(self) -> None:
+        with built(SERVICER, {**SV_SHORT, "parent": "ingot_shop"}) as out:
+            self.assertTrue((out / "ingot_shop/order.py").is_file())
+            self.assertTrue((out / "tests/test_order.py").is_file())
+
+    def test_no_other_file_is_made(self) -> None:
+        with built(SERVICER, SV_DEEP) as out:
+            files = sorted(
+                str(p.relative_to(out)) for p in out.rglob("*") if p.is_file()
+            )
+        self.assertEqual(
+            files,
+            [
+                "ingot_shop/contrib/transports/grpcio/demo_shop.py",
+                "tests/contrib/transports/grpcio/test_demo_shop.py",
+            ],
+        )
+
+
+class ServicerContentTestCase(unittest.TestCase):
+    def module(self, params: dict[str, str]) -> str:
+        with built(SERVICER, params) as out:
+            return next(out.glob("ingot_shop/**/*.py")).read_text()
+
+    def test_the_servicer_is_the_class_of_the_name_over_the_stub_servicer(self) -> None:
+        cases = (
+            (
+                SV_SHORT,
+                "class OrderServicer(GrpcServicer, order_pb2_grpc.OrderServicer):",
+            ),
+            (
+                SV_DEEP,
+                "class DemoShopServicer(GrpcServicer, "
+                "demo_shop_pb2_grpc.DemoShopServicer):",
+            ),
+            (
+                SV_LONG,
+                "class PaymentGatewayAdapterServicer(",
+            ),
+        )
+        for params, line in cases:
+            with self.subTest(params=params):
+                self.assertIn(line, self.module(params))
+
+    def test_the_servicer_is_not_named_after_a_service_suffix_of_the_contract(
+        self,
+    ) -> None:
+        self.assertNotIn("ServiceServicer", self.module(SV_SHORT))
+
+    def test_the_binding_names_the_service_by_its_stub_and_servicer(self) -> None:
+        cases = (
+            (SV_SHORT, "class OrderGrpcBinding:", "order_pb2_grpc.OrderStub"),
+            (SV_DEEP, "class DemoShopGrpcBinding:", "demo_shop_pb2_grpc.DemoShopStub"),
+        )
+        for params, header, stub in cases:
+            with self.subTest(params=params):
+                text = self.module(params)
+                self.assertIn(header, text)
+                self.assertIn(f"GrpcService({stub}, ", text)
+                self.assertIn("Servicer)", text)
+
+    def test_the_rpc_is_the_method_of_its_class_running_its_operation(self) -> None:
+        text = self.module(SV_SHORT)
+        self.assertIn("async def GetOrder(", text)
+        self.assertIn("request: GetOrderRequest", text)
+        self.assertIn("-> GetOrderResponse:", text)
+        self.assertIn("self.project.orders.op_get_order", text)
+        self.assertIn("await self.run_operation(", text)
+        self.assertIn("return GetOrderResponse()", text)
+
+    def test_the_rpc_overrides_the_stub(self) -> None:
+        self.assertIn("@t.override\n    async def GetOrder(", self.module(SV_SHORT))
+
+    def test_the_operation_is_named_after_the_rpc_with_underscores(self) -> None:
+        for rpc in ("get-order", "get_order"):
+            with self.subTest(rpc=rpc):
+                text = self.module({**SV_SHORT, "rpc": rpc})
+                self.assertIn(".op_get_order", text)
+                self.assertNotIn("op_get-order", text)
+
+    def test_the_unit_and_the_rpc_of_a_long_case_are_used(self) -> None:
+        text = self.module(SV_LONG)
+        self.assertIn(
+            "self.project.payment_orders.op_list_all_the_pending_orders", text
+        )
+        self.assertIn("async def ListAllThePendingOrdersForCustomer(", text)
+
+    def test_the_imports_name_the_generated_code_of_the_contract(self) -> None:
+        text = self.module(SV_DEEP)
+        self.assertIn(
+            "from ingot_shop.api.demo_shop.v1 import demo_shop_pb2_grpc", text
+        )
+        self.assertIn("from ingot_shop.api.demo_shop.v1.demo_shop_pb2 import", text)
+        self.assertIn("GetOrderRequest", text)
+        self.assertIn("GetOrderResponse", text)
+        self.assertIn("from ingot_grpcio.grpc.services import", text)
+        self.assertIn("GrpcService", text)
+        self.assertIn("GrpcServicer", text)
+        self.assertIn("from grpc import aio", text)
+
+    def test_the_project_is_annotated_under_type_checking_only(self) -> None:
+        text = self.module(SV_SHORT)
+        self.assertIn("if t.TYPE_CHECKING:", text)
+        self.assertIn("from ingot_shop.project import ShopProject", text)
+        self.assertIn('project: "ShopProject"', text)
+        # not imported at run time: the module of the project imports the servicer
+        top = text.split("if t.TYPE_CHECKING:")[0]
+        self.assertNotIn("ShopProject", top)
+
+    def test_the_test_imports_the_binding_from_the_module(self) -> None:
+        with built(SERVICER, SV_DEEP) as out:
+            text = (
+                out / "tests/contrib/transports/grpcio/test_demo_shop.py"
+            ).read_text()
+        self.assertIn(
+            "from ingot_shop.contrib.transports.grpcio.demo_shop import", text
+        )
+        self.assertIn("DemoShopGrpcBinding", text)
+        self.assertIn("class DemoShopServicerTestCase", text)
+
+
+class ServicerFormatTestCase(unittest.TestCase):
+    def test_the_generated_files_are_valid(self) -> None:
+        for params in (SV_SHORT, SV_DEEP, SV_LONG):
+            with self.subTest(params=params), built(SERVICER, params) as out:
+                for path in sorted(out.rglob("*.py")):
+                    compile(path.read_text(), str(path), "exec")
+
+    def test_the_generated_files_of_usual_names_are_formatted(self) -> None:
+        for params in (SV_SHORT, SV_DEEP):
+            with self.subTest(params=params), built(SERVICER, params) as out:
+                for path in sorted(out.rglob("*.py")):
+                    text = path.read_text()
+                    for number, line in enumerate(text.splitlines(), 1):
+                        self.assertLessEqual(len(line), 88, f"{path.name}:{number}")
+                    if black is not None:
+                        formatted = black.format_str(text, mode=black.Mode())
+                        self.assertEqual(text, formatted, path.name)
+
+
+class ServicerGeneratedTestTestCase(unittest.TestCase):
+    def test_the_generated_test_passes_once_the_code_of_the_contract_is_there(
+        self,
+    ) -> None:
+        params = {**SV_SHORT, "parent": "ingot_shop.grpc"}
+        with (
+            built(SERVICER, params) as out,
+            built(
+                REF,
+                {
+                    "name": "order",
+                    "parent": "ingot_shop.api",
+                    "rpc": "get-order",
+                },
+            ) as contract,
+        ):
+            shutil.copytree(contract, out, dirs_exist_ok=True)
+            done = subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "grpc_tools.protoc",
+                    f"-I{out}",
+                    f"--python_out={out}",
+                    f"--grpc_python_out={out}",
+                    "ingot_shop/api/order/v1/order.proto",
+                ],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(done.returncode, 0, done.stderr)
+            for folder in ("ingot_shop", "ingot_shop/grpc", "tests", "tests/grpc"):
+                (out / folder / "__init__.py").touch()
+            done = subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "unittest",
+                    "discover",
+                    "-s",
+                    "tests",
+                    "-t",
+                    ".",
+                ],
+                cwd=out,
+                capture_output=True,
+                text=True,
+            )
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("Ran 1 test", done.stderr)
+
+
+class ServicerParamsTestCase(unittest.TestCase):
+    def test_a_missing_param_is_named(self) -> None:
+        for key in ("contract", "project", "unit", "parent", "rpc", "name"):
+            with self.subTest(key=key):
+                params = {k: v for k, v in SV_SHORT.items() if k != key}
+                with self.assertRaisesRegex(MissingParamsError, key):
+                    with built(SERVICER, params):
+                        pass
+
+    def test_a_bad_value_is_refused(self) -> None:
+        cases = (
+            ("contract", "Ingot_Shop.api.v1"),
+            ("contract", "ingot_shop..v1"),
+            ("contract", "ingot-shop.v1"),
+            ("project", "ShopProject"),
+            ("project", "ingot_shop.project.shopProject"),
+            ("project", "ingot_shop.project."),
+            ("unit", "Orders"),
+            ("unit", "orders-unit"),
+            ("unit", "orders.sub"),
+            ("parent", "ingot-shop.grpc"),
+            ("parent", "Ingot_shop"),
+            ("rpc", "GetOrder"),
+            ("rpc", "get--order"),
+        )
+        for key, value in cases:
+            with self.subTest(key=key, value=value):
+                with self.assertRaises(InvalidParamError):
+                    with built(SERVICER, {**SV_SHORT, key: value}):
+                        pass
+
+    def test_a_parent_that_shadows_the_package_grpc_is_refused(self) -> None:
+        # a package `grpc` at the root of the project hides grpcio from its own
+        # module, which imports `from grpc import aio`
+        for parent in ("grpc", "grpc.transports"):
+            with self.subTest(parent=parent):
+                with self.assertRaises(InvalidParamError):
+                    with built(SERVICER, {**SV_SHORT, "parent": parent}):
+                        pass
+
+
+class ServicerNextStepsTestCase(unittest.TestCase):
+    def steps(self, params: dict[str, str]) -> str:
+        with tempfile.TemporaryDirectory() as name:
+            plan = make_plan(load(SERVICER), Path(name), params)
+        return "\n".join(plan.next_steps)
+
+    def test_the_next_steps_are_told_filled_in(self) -> None:
+        for params in (SV_SHORT, SV_DEEP, SV_LONG):
+            with self.subTest(params=params):
+                text = self.steps(params)
+                self.assertTrue(text)
+                self.assertNotIn("@", text)
+
+    def test_the_next_steps_name_what_is_left_to_wire(self) -> None:
+        text = self.steps(SV_DEEP)
+        self.assertIn("make proto", text)
+        self.assertIn("op_get_order", text)
+        self.assertIn("orders", text)
+        self.assertIn("DemoShopGrpcBinding", text)
+        self.assertIn("Cannot infer value of type parameter", text)
+        self.assertIn("ParametersType", text)
+        self.assertIn("run_operation", text)
+        self.assertIn("ingot_shop.api.demo_shop.v1", text)
+
+    def test_the_next_steps_ask_for_the_package_of_the_parent(self) -> None:
+        self.assertIn(
+            "A new package `ingot_shop.contrib.transports.grpcio` needs",
+            self.steps(SV_DEEP),
+        )

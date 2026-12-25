@@ -2,10 +2,7 @@
 
 __all__ = ("DESCRIPTION", "NEXT_STEPS", "Params")
 
-import re
-
-from ingots.py_bootstrap import Params as DomainParams
-from py_bootstrap.params import Param, computed
+from ingot_grpcio.py_bootstrap import RpcParams
 
 DESCRIPTION = "The proto file of a gRPC service with its first RPC, and a test"
 
@@ -30,12 +27,4 @@ Each new folder of tests up to `tests/` needs an `__init__.py`, or
 """
 
 
-class Params(DomainParams):
-    rpc = Param(
-        pattern=r"[a-z][a-z0-9]*([-_][a-z0-9]+)*",
-        cli_help="the verb and subject of the first RPC, as `get-order`",
-    )
-
-    @computed
-    def rpc_class(self) -> str:
-        return "".join(word.capitalize() for word in re.split(r"[-_]", self.rpc))
+Params = RpcParams
