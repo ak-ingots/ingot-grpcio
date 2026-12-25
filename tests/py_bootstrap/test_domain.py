@@ -15,6 +15,7 @@ black = __import__("black") if find_spec("black") else None
 
 REF = "ingot-grpcio/contract"
 SERVICER = "ingot-grpcio/servicer"
+EP_REF = "ingot-grpcio/error-policy"
 
 # a name and an rpc of usual lengths; black leaves their files as they are
 SHORT = {"name": "order", "parent": "ingot_shop", "rpc": "get-order"}
@@ -53,9 +54,17 @@ SV_LONG = {
 }
 
 
+EP_USUAL = {
+    "name": "demo-shop",
+    "parent": "ingot_shop.orders",
+    "exception": "ingot_shop.errors.DemoShopError",
+    "error_domain": "shop.example.com",
+}
+
+
 class DomainTestCase(BootstrapContractMixin, unittest.TestCase):
     DOMAIN = "ingot-grpcio"
-    PARAMS = {REF: DEEP, SERVICER: SV_DEEP}
+    PARAMS = {REF: DEEP, SERVICER: SV_DEEP, EP_REF: EP_USUAL}
 
 
 class FilesTestCase(unittest.TestCase):
@@ -522,3 +531,222 @@ class ServicerNextStepsTestCase(unittest.TestCase):
             "A new package `ingot_shop.contrib.transports.grpcio` needs",
             self.steps(SV_DEEP),
         )
+
+
+class ErrorPolicyFilesTestCase(unittest.TestCase):
+    def test_the_policy_goes_into_its_parent(self) -> None:
+        with built(EP_REF, EP_USUAL) as out:
+            self.assertTrue((out / "ingot_shop/orders/demo_shop.py").is_file())
+
+    def test_the_test_mirrors_the_parent(self) -> None:
+        with built(EP_REF, EP_USUAL) as out:
+            self.assertTrue((out / "tests/orders/test_demo_shop.py").is_file())
+
+    def test_a_parent_of_one_part_puts_the_test_at_the_root_of_the_tests(self) -> None:
+        params = {**EP_USUAL, "parent": "ingot_shop"}
+        with built(EP_REF, params) as out:
+            self.assertTrue((out / "ingot_shop/demo_shop.py").is_file())
+            self.assertTrue((out / "tests/test_demo_shop.py").is_file())
+
+    def test_only_the_policy_and_its_test_are_built(self) -> None:
+        with built(EP_REF, EP_USUAL) as out:
+            files = sorted(
+                str(p.relative_to(out)) for p in out.rglob("*") if p.is_file()
+            )
+        self.assertEqual(
+            files,
+            ["ingot_shop/orders/demo_shop.py", "tests/orders/test_demo_shop.py"],
+        )
+
+
+class ErrorPolicyContentTestCase(unittest.TestCase):
+    def sources(self, **params: str) -> tuple[str, str]:
+        given = {**EP_USUAL, **params}
+        name = given["name"].replace("-", "_")
+        with built(EP_REF, given) as out:
+            policy = next(out.glob(f"ingot_shop/**/{name}.py")).read_text()
+            test = next(out.glob(f"tests/**/test_{name}.py")).read_text()
+        return policy, test
+
+    def test_the_policy_is_named_after_the_name(self) -> None:
+        policy, _ = self.sources()
+        self.assertIn("class DemoShopErrorPolicy(BaseStaticGrpcErrorPolicy):", policy)
+        self.assertIn('__all__ = ("DemoShopErrorPolicy",)', policy)
+
+    def test_the_policy_takes_the_exception(self) -> None:
+        policy, _ = self.sources()
+        self.assertIn("from ingot_shop.errors import DemoShopError\n", policy)
+        self.assertIn("EXCEPTION = DemoShopError\n", policy)
+        self.assertIn("from ingot_grpcio.grpc.errors import", policy)
+        self.assertIn("import grpc\n", policy)
+
+    def test_an_exception_of_a_module_of_one_part_is_imported_from_it(self) -> None:
+        policy, _ = self.sources(exception="errors.OrderFailed")
+        self.assertIn("from errors import OrderFailed\n", policy)
+
+    def test_an_exception_of_a_deep_module_is_imported_from_it(self) -> None:
+        policy, _ = self.sources(exception="ingot_shop.errors.orders.deep.Failed")
+        self.assertIn("from ingot_shop.errors.orders.deep import Failed\n", policy)
+        self.assertIn("EXCEPTION = Failed\n", policy)
+
+    def test_an_exception_named_failed_does_not_clash_with_the_classes(self) -> None:
+        policy, test = self.sources(name="failed", exception="ingot_shop.errors.Failed")
+        self.assertIn("class FailedErrorPolicy(", policy)
+        self.assertIn("EXCEPTION = Failed\n", policy)
+        self.assertIn("class FailedRaised(Failed):", test)
+        self.assertIn("class FailedErrorPolicyTestCase(", test)
+
+    def test_the_code_is_failed_precondition_when_it_is_not_given(self) -> None:
+        policy, test = self.sources()
+        self.assertIn("CODE = grpc.StatusCode.FAILED_PRECONDITION\n", policy)
+        self.assertIn("grpc.StatusCode.FAILED_PRECONDITION", test)
+
+    def test_the_code_is_the_one_given(self) -> None:
+        for code in ("NOT_FOUND", "UNAVAILABLE", "ALREADY_EXISTS"):
+            with self.subTest(code=code):
+                policy, test = self.sources(code=code)
+                self.assertIn(f"CODE = grpc.StatusCode.{code}\n", policy)
+                self.assertIn(f"decoded.code, grpc.StatusCode.{code})", test)
+                self.assertNotIn("FAILED_PRECONDITION", policy + test)
+
+    def test_the_domain_is_the_one_given(self) -> None:
+        policy, test = self.sources()
+        self.assertIn('DOMAIN = "shop.example.com"\n', policy)
+        self.assertIn('decoded.domain, "shop.example.com")', test)
+
+    def test_the_reason_is_the_exception_class_in_upper_snake(self) -> None:
+        cases = (
+            ("ingot_shop.errors.DemoShopError", "DEMO_SHOP_ERROR"),
+            ("ingot_shop.errors.HTTPTimeoutError", "HTTP_TIMEOUT_ERROR"),
+            ("ingot_shop.errors.Failed", "FAILED"),
+            ("ingot_shop.errors.OrderV2Error", "ORDER_V2_ERROR"),
+        )
+        for exception, reason in cases:
+            with self.subTest(exception=exception):
+                policy, test = self.sources(exception=exception)
+                self.assertIn(f'REASON = "{reason}"\n', policy)
+                self.assertIn(f'decoded.reason, "{reason}")', test)
+
+    def test_the_reason_is_the_one_given(self) -> None:
+        policy, test = self.sources(reason="SHOP_BROKE")
+        self.assertIn('REASON = "SHOP_BROKE"\n', policy)
+        self.assertIn('decoded.reason, "SHOP_BROKE")', test)
+        self.assertNotIn("DEMO_SHOP_ERROR", policy + test)
+
+    def test_the_test_imports_the_policy_and_the_exception(self) -> None:
+        _, test = self.sources()
+        self.assertIn(
+            "from ingot_shop.orders.demo_shop import DemoShopErrorPolicy\n", test
+        )
+        self.assertIn("from ingot_shop.errors import DemoShopError\n", test)
+
+    def test_the_test_holds_the_policy_in_an_errors_unit_of_a_tiny_project(
+        self,
+    ) -> None:
+        _, test = self.sources()
+        self.assertIn("(GrpcErrorsUnit):", test)
+        self.assertIn("demo_shop = Slot(DemoShopErrorPolicy)", test)
+        self.assertIn("errors = Slot(", test)
+        self.assertIn("grpc = Slot(", test)
+        self.assertNotIn("ingot_shop.project", test)
+
+    def test_the_test_finds_handles_and_decodes_the_policy(self) -> None:
+        _, test = self.sources()
+        self.assertIn("server_handler.find_policy(error)", test)
+        self.assertIn("server_handler.handle(", test)
+        self.assertIn("client_handler.decode(", test)
+
+
+class ErrorPolicyFormatTestCase(unittest.TestCase):
+    def test_the_generated_files_are_valid(self) -> None:
+        cases = (
+            EP_USUAL,
+            {**EP_USUAL, "name": "payment-gateway-adapter", "parent": "a.b.c.d.e"},
+            {**EP_USUAL, "exception": "ingot_shop.errors.Failed", "code": "NOT_FOUND"},
+        )
+        for params in cases:
+            with self.subTest(params=params), built(EP_REF, params) as out:
+                for path in sorted(out.rglob("*.py")):
+                    compile(path.read_text(), str(path), "exec")
+
+    def test_the_generated_files_of_usual_names_are_formatted(self) -> None:
+        cases = (
+            EP_USUAL,
+            {**EP_USUAL, "name": "shop", "parent": "ingot_shop", "code": "NOT_FOUND"},
+            {**EP_USUAL, "exception": "ingot_shop.errors.Failed"},
+        )
+        for params in cases:
+            with self.subTest(params=params), built(EP_REF, params) as out:
+                for path in sorted(out.rglob("*.py")):
+                    text = path.read_text()
+                    for number, line in enumerate(text.splitlines(), 1):
+                        self.assertLessEqual(len(line), 88, f"{path.name}:{number}")
+                    if black is not None:
+                        formatted = black.format_str(text, mode=black.Mode())
+                        self.assertEqual(text, formatted, path.name)
+
+
+class ErrorPolicyNextStepsTestCase(unittest.TestCase):
+    def steps(self, params: dict[str, str] = EP_USUAL) -> str:
+        with tempfile.TemporaryDirectory() as name:
+            plan = make_plan(load(EP_REF), Path(name), params)
+        self.assertTrue(plan.next_steps)
+        return "\n".join(plan.next_steps)
+
+    def test_the_next_steps_are_told_filled_in(self) -> None:
+        self.assertNotRegex(self.steps(), r"@[A-Z_]+@")
+
+    def test_the_next_steps_name_the_slot_and_the_policy(self) -> None:
+        self.assertIn("demo_shop = Slot(DemoShopErrorPolicy)", self.steps())
+
+    def test_the_next_steps_name_the_exception_the_domain_and_the_reason(self) -> None:
+        text = self.steps()
+        self.assertIn("DemoShopError", text)
+        self.assertIn("shop.example.com/DEMO_SHOP_ERROR", text)
+
+    def test_the_next_steps_name_the_package_of_the_parent(self) -> None:
+        self.assertIn("A new package `ingot_shop.orders` needs", self.steps())
+
+    def test_the_class_the_steps_name_is_the_one_built(self) -> None:
+        with built(EP_REF, EP_USUAL) as out:
+            sources = "".join(p.read_text() for p in out.rglob("*.py"))
+        self.assertIn("class DemoShopErrorPolicy", sources)
+
+
+class ErrorPolicyParamsTestCase(unittest.TestCase):
+    def assert_refused(self, **bad: str) -> None:
+        with self.assertRaises(InvalidParamError):
+            with built(EP_REF, {**EP_USUAL, **bad}):
+                pass
+
+    def test_a_missing_param_is_named(self) -> None:
+        for key in ("exception", "error_domain", "parent", "name"):
+            with self.subTest(key=key):
+                params = {k: v for k, v in EP_USUAL.items() if k != key}
+                with self.assertRaisesRegex(MissingParamsError, key):
+                    with built(EP_REF, params):
+                        pass
+
+    def test_a_code_that_is_no_status_code_is_refused(self) -> None:
+        for code in ("OK", "ok", "NOT_A_CODE", "not_found", "NOT_FOUND|OK", ""):
+            with self.subTest(code=code):
+                self.assert_refused(code=code)
+
+    def test_a_reason_that_is_not_upper_snake_is_refused(self) -> None:
+        for reason in ("lower", "Mixed_Case", "A__B", "_A", "A_", "1A", "A B", 'A"B'):
+            with self.subTest(reason=reason):
+                self.assert_refused(reason=reason)
+
+    def test_an_error_domain_that_is_not_a_domain_is_refused(self) -> None:
+        for domain in ("Shop.example.com", "shop..com", "shop.com.", 'a"b', "a b", ""):
+            with self.subTest(domain=domain):
+                self.assert_refused(error_domain=domain)
+
+    def test_an_exception_with_no_module_is_refused(self) -> None:
+        self.assert_refused(exception="DemoShopError")
+
+    def test_an_exception_that_is_not_a_class_name_is_refused(self) -> None:
+        self.assert_refused(exception="ingot_shop.errors.demo_shop_error")
+
+    def test_an_exception_that_is_nested_in_a_class_is_refused(self) -> None:
+        self.assert_refused(exception="ingot_shop.errors.Outer.Inner")

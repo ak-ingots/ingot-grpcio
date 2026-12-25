@@ -1,0 +1,17 @@
+"""
+The policy of @TITLE@: the status its exception answers with.
+"""
+
+__all__ = ("@CLASS_NAME@ErrorPolicy",)
+
+import grpc
+from ingot_grpcio.grpc.errors import BaseStaticGrpcErrorPolicy
+
+from @EXCEPTION_MODULE@ import @EXCEPTION_CLASS@
+
+
+class @CLASS_NAME@ErrorPolicy(BaseStaticGrpcErrorPolicy):
+    EXCEPTION = @EXCEPTION_CLASS@
+    CODE = grpc.StatusCode.@CODE@
+    DOMAIN = "@ERROR_DOMAIN@"
+    REASON = "@REASON@"
