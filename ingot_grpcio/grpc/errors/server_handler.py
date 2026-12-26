@@ -6,6 +6,7 @@ import logging
 import traceback
 import typing as t
 
+import grpc
 from google.rpc import error_details_pb2, status_pb2
 from ingots.puer import Entity
 
@@ -16,6 +17,10 @@ if t.TYPE_CHECKING:
     from ingot_grpcio.project import GrpcProject
 
 logger = logging.getLogger(__name__)
+
+FAILURE_CODES: t.Final = frozenset(
+    code.value[0] for code in grpc.StatusCode if code is not grpc.StatusCode.OK
+)
 
 
 class ServerGrpcErrorHandler(Entity):
@@ -49,12 +54,24 @@ class ServerGrpcErrorHandler(Entity):
         policy: the status a server sends. With ``is_debug_info``, the status
         has a ``DebugInfo`` of the traceback too, which tells a client the
         internals of the server: a policy cannot add one.
+
+        A policy that fails, or gives a status of no failure, is logged, and
+        the status is ``INTERNAL``: grpcio would send a client the text of its
+        exception.
         """
         policy = self.find_policy(error)
-        status = policy.encode(error)
-        self._log(error, method, policy, status)
-        if is_debug_info:
-            status.details.add().Pack(build_debug_info(error))
+        try:
+            status = policy.encode(error)
+            if status.code not in FAILURE_CODES:
+                raise ValueError(f"the code of no failure: {status.code}")
+            self._log(error, method, policy, status)
+            if is_debug_info:
+                status.details.add().Pack(build_debug_info(error))
+        except Exception:
+            logger.exception("%s: %r failed on %s", method, policy, type(error))
+            status = status_pb2.Status(
+                code=grpc.StatusCode.INTERNAL.value[0], message="internal error"
+            )
         return status
 
     def _log(

@@ -2,6 +2,7 @@
 
 __all__ = ("BaseGrpcServer",)
 
+import contextlib
 import logging
 import typing as t
 
@@ -64,8 +65,18 @@ class BaseGrpcServer(GrpcServicesOwner, Component):
     @t.override
     async def _configure(self) -> None:
         server = self._create_server()
-        self._prepare_server(server)
-        await server.start()
+        try:
+            self._prepare_server(server)
+            await server.start()
+        except BaseException:  # a cancellation too
+            self._addresses = ()
+            # grpcio frees the ports bound of a server that started alone
+            with contextlib.suppress(Exception):
+                await server.start()
+            # a start cancelled fails the stop, which frees the ports still
+            with contextlib.suppress(Exception):
+                await server.stop(None)
+            raise
         self._server = server
         services = [service.full_name for service in self.grpc_services_iter()]
         if services:

@@ -2,9 +2,11 @@
 
 __all__ = ("ClientGrpcErrorHandler",)
 
+import contextlib
 import logging
 import typing as t
 
+from google.protobuf.message import DecodeError
 from google.rpc import status_pb2
 from ingots.puer import Entity
 
@@ -44,11 +46,13 @@ class ClientGrpcErrorHandler(Entity):
         """
         The error of a failed call, by :meth:`decode`: of the status the
         server sent with its details, or of the code and message alone when
-        it sent none, as a call that never reached a server.
+        it sent none, as a call that never reached a server, or none that
+        can be read.
         """
         details = dict(error.trailing_metadata() or ()).get(STATUS_DETAILS_KEY)
         if isinstance(details, bytes):
-            return self.decode(status_pb2.Status.FromString(details))
+            with contextlib.suppress(DecodeError):
+                return self.decode(status_pb2.Status.FromString(details))
         code, message = error.code().value[0], error.details() or ""
         return self.decode(status_pb2.Status(code=code, message=message))
 
