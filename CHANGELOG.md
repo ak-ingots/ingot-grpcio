@@ -5,6 +5,23 @@ to 0.8.0 on TestPyPI are the previous implementation.
 
 <!-- towncrier release notes start -->
 
+## [0.22.0] - 2026-12-26
+### Changed
+- Moved on to ingots 0.42.
+
+### Fixed
+- An RPC awaiting a task that was cancelled is answered `INTERNAL`: the client waited
+  for its deadline. A server that fails to start frees its port.
+- `write()` of a call streaming its requests to a unary response hung. A failed call
+  of a unary response tells its `code()`, `details()` and metadata, which raised
+  `GrpcError`. The failure of an interceptor after that of the errors, and one
+  whose status cannot be read, are a `GrpcError` too.
+
+### Security
+- A client no longer gets the text of an exception raised by an interceptor of the
+  server or by a policy that fails: the first is answered by its policy, the second
+  is `INTERNAL`, logged on the server, as a policy giving a code of no failure.
+
 ## [0.21.0] - 2026-12-25
 ### Added
 - Added the bootstrap `ingot-grpcio/contract`, the proto file of a service with its first RPC and a test that compiles it.
