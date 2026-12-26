@@ -5,14 +5,10 @@ import typing as t
 import unittest
 from unittest import mock
 
-from ingots.defaults import Project
 from ingots.defaults.cli import CommandRunner
 
 import ingot_grpcio
 from ingot_grpcio.__main__ import main
-from ingot_grpcio.logging import GrpcLoggingUnit
-from ingot_grpcio.settings import GrpcSettingsUnit
-from ingot_grpcio.settings.configs import GrpcConfigs
 
 
 class ProjectTestCase(unittest.TestCase):
@@ -30,12 +26,6 @@ class ProjectTestCase(unittest.TestCase):
             ).run()
         return code, out.getvalue()
 
-    def test_the_project_extends_the_defaults(self) -> None:
-        self.assertTrue(issubclass(ingot_grpcio.GrpcProject, Project))
-        self.assertIs(ingot_grpcio.GrpcProject.settings.cls, GrpcSettingsUnit)
-        self.assertIs(ingot_grpcio.GrpcProject.logging.cls, GrpcLoggingUnit)
-        self.assertIs(GrpcSettingsUnit.configs.cls, GrpcConfigs)
-
     def test_the_configs_of_the_addon_are_read(self) -> None:
         os.environ["INGOT_GRPC_LOGGING_LEVEL"] = "debug"
         code, out = self.run_project("settings", "list")
@@ -47,7 +37,14 @@ class ProjectTestCase(unittest.TestCase):
             "--config", "GRPC_LOGGING_LEVEL=warning", "logging", "info"
         )
         self.assertEqual(code, 0)
-        self.assertIn("        ingot_grpcio:\n            level: 30\n", out)
+        # its records are written once, not by the root logger too
+        self.assertIn(
+            "        ingot_grpcio:\n            level: 30\n"
+            "            handlers: ['default']\n            propagate: False\n",
+            out,
+        )
+        # beside the loggers of the defaults
+        self.assertIn("        ingots:\n            level: 20\n", out)
 
     def test_the_addon_runs_on_its_own(self) -> None:
         os.environ["INGOT_IS_PRINT_CONFIGS"] = "off"

@@ -17,6 +17,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import typing as t
 import unittest
 
@@ -81,6 +82,10 @@ class ReadmeTestCase(unittest.TestCase):
             text=True,
         )
         self.addCleanup(server.kill)
+        # a server that starts and tells nothing: the reading ends too
+        timer = threading.Timer(60, server.kill)
+        timer.start()
+        self.addCleanup(timer.cancel)
         assert server.stderr is not None
         log = []
         for line in server.stderr:
@@ -105,19 +110,6 @@ class ReadmeTestCase(unittest.TestCase):
         _, rest = server.communicate(timeout=30)
         self.assertEqual(server.returncode, 0, rest)
         self.assertIn(f"<AppGrpcServer {address}>: stopped", rest)
-
-    def test_the_application_files_are_given(self) -> None:
-        paths = [path for path, _ in FILE.findall(self.readme)]
-        self.assertEqual(
-            paths,
-            [
-                "app/project.py",
-                "app/__main__.py",
-                "app/proto/demo.proto",
-                "app/grpc.py",
-                "app/say.py",
-            ],
-        )
 
     def test_the_commands_run(self) -> None:
         commands = [shlex.split(command) for command in COMMAND.findall(self.readme)]

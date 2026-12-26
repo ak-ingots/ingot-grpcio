@@ -231,6 +231,9 @@ class AppGrpcServer(AppGrpcBinding, DefaultGrpcServer):
         yield AuthInterceptor()
 ```
 
+An exception such an interceptor raises is answered by its policy, as one of
+an RPC.
+
 Reflection, the service of gRPC describing a server, lets visual clients
 such as grpcurl, grpcui or Postman find its RPCs and messages without the
 `.proto` files. `GRPC_DEFAULT_IS_REFLECTION` turns it on, with the extra
@@ -290,7 +293,8 @@ server does not serve fails as `UNIMPLEMENTED`.
 
 A failed call raises a `GrpcError`, the `AioRpcError` of grpcio as its
 cause, at the `await` of a unary call or at the failing read of a stream;
-the call stays a call of grpcio, with its metadata and code. The
+the call stays a call of grpcio, with its metadata and code, those of a
+failed one too, and with `write()` of a stream of requests. The
 interceptors of a client come from `_iter_interceptors()` too, the
 outermost first; the default client yields `ClientGrpcErrorsInterceptor`.
 grpcio takes an interceptor of several kinds of RPCs for the first of
