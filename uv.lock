@@ -312,6 +312,9 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
+otel = [
+    { name = "ingot-otel" },
+]
 reflection = [
     { name = "grpcio-reflection" },
 ]
@@ -329,6 +332,7 @@ dev = [
     { name = "flake8-pyproject" },
     { name = "grpcio-reflection" },
     { name = "grpcio-tools" },
+    { name = "ingot-otel" },
     { name = "isort" },
     { name = "mypy" },
     { name = "mypy-protobuf" },
@@ -343,10 +347,11 @@ requires-dist = [
     { name = "grpcio", specifier = ">=1.84,<2" },
     { name = "grpcio-reflection", marker = "extra == 'reflection'", specifier = ">=1.84,<2" },
     { name = "grpcio-status", specifier = ">=1.84,<2" },
+    { name = "ingot-otel", marker = "extra == 'otel'", specifier = ">=0.2.0,<0.3" },
     { name = "ingots", specifier = ">=0.43.0,<0.44" },
     { name = "protobuf", specifier = ">=6.31,<8" },
 ]
-provides-extras = ["reflection"]
+provides-extras = ["otel", "reflection"]
 
 [package.metadata.requires-dev]
 changelog = [{ name = "towncrier" }]
@@ -359,12 +364,26 @@ dev = [
     { name = "flake8-pyproject" },
     { name = "grpcio-reflection" },
     { name = "grpcio-tools", specifier = ">=1.84.1" },
+    { name = "ingot-otel", specifier = ">=0.2.0,<0.3" },
     { name = "isort" },
     { name = "mypy" },
     { name = "mypy-protobuf", specifier = ">=5.1.0" },
     { name = "types-grpcio", specifier = ">=1.84.0.20261021" },
     { name = "types-grpcio-status", specifier = ">=1.0.0.20260408" },
     { name = "types-protobuf", specifier = ">=7.35.1.20260906" },
+]
+
+[[package]]
+name = "ingot-otel"
+version = "0.2.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "ingots" },
+    { name = "opentelemetry-sdk" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/5e/ba/31a85267b0c4c1d9209d70c04d0b9664f0b55ca2f5b70051bffd1a7c1e6d/ingot_otel-0.2.0.tar.gz", hash = "sha256:8096d4cd9da8fbb849ae14b86a47296b1ef82cba28c1c4ac8edb94054da61554", size = 21739, upload-time = "2026-12-31T16:57:03.105Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/fa/86/6afac36849eed75bd64fccfff0c009e08ddef7a0b06444910219fd39c511/ingot_otel-0.2.0-py3-none-any.whl", hash = "sha256:32e75ca0320e49151d13596738f9d88467b0d15f261b7852996b118e8b17badb", size = 22416, upload-time = "2026-12-31T16:57:02.12Z" },
 ]
 
 [[package]]
@@ -597,6 +616,45 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/87/07/7ffb897eee5c01e816e037f51a6720bf1a0a8c17cca1a2382ae554f43044/mypy_protobuf-5.1.0.tar.gz", hash = "sha256:8493758852a9cdc075a11dbe96c6e37ea2feba5fd5f33ef7442b9a275322a94c", size = 37529, upload-time = "2026-04-28T15:56:40.356Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/e8/ec/5ffcf8f5f53757e01afdece10c664e694ac60d2f17c2036811b85b842a5b/mypy_protobuf-5.1.0-py3-none-any.whl", hash = "sha256:d7031f563f806b8bcd448a3e86768bf0994c0af5b0017b344a4fbbba4191f43c", size = 26313, upload-time = "2026-04-28T15:56:39.096Z" },
+]
+
+[[package]]
+name = "opentelemetry-api"
+version = "1.46.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "typing-extensions" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/ce/34/4c10355ecd42186c1b6585ec1bb8515e7ea2b62aa271664feb60f723e9e1/opentelemetry_api-1.46.2.tar.gz", hash = "sha256:8d740299afccbd592fce4e3b37cb48f5f4719ed1ace5415b6e5db9654725ad16", size = 86882, upload-time = "2026-12-17T10:11:16.518Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/df/7a/5fb1f2575720f2eede57a24fa0b30a44b12e38d3ca1ca1268a4df2b6475b/opentelemetry_api-1.46.2-py3-none-any.whl", hash = "sha256:fabde235081afc2c5a5203d5df75e15297720295c423a6258ac729b60d6ac15e", size = 66146, upload-time = "2026-12-17T10:10:55.957Z" },
+]
+
+[[package]]
+name = "opentelemetry-sdk"
+version = "1.46.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "opentelemetry-api" },
+    { name = "opentelemetry-semantic-conventions" },
+    { name = "typing-extensions" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/9a/cc/44fc87fca6fb42087e4897e5cffa5064277b838b55e66a7cf1c6c9ccef0b/opentelemetry_sdk-1.46.2.tar.gz", hash = "sha256:b7d4f1089b9ffcd76a786c3531a9b781bfa546204828fb154d6b5900bf62c8da", size = 237381, upload-time = "2026-12-17T10:11:28.888Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/d6/c7/68a49e841ce753490b6ce27f3d7ff4d7826cbf720bc41207d5e6c6f097c9/opentelemetry_sdk-1.46.2-py3-none-any.whl", hash = "sha256:97eb8db96090b74ef5532ffff5fa3af44ab2ff1bdf5406dca74940b499860af6", size = 143543, upload-time = "2026-12-17T10:11:13.707Z" },
+]
+
+[[package]]
+name = "opentelemetry-semantic-conventions"
+version = "0.67b2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "opentelemetry-api" },
+    { name = "typing-extensions" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/c7/23/48b8eaade2d11e6e72631fa1c6fec657fb9599a31336e6e6b7585d08a7b7/opentelemetry_semantic_conventions-0.67b2.tar.gz", hash = "sha256:cdde2abfd9599c97a4bcf297a1554806e5b006f86e5213897ec6c14505bc4f90", size = 163098, upload-time = "2026-12-17T10:11:29.694Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/2b/49/509e73f2c0836283e7b10257b5d1bc700e932b0ed6cf260db4586509bc1d/opentelemetry_semantic_conventions-0.67b2-py3-none-any.whl", hash = "sha256:aae493a3c8c5947a905bc4ed4983b2a38d149f312e5cf43098bb697abcb3d8c5", size = 223063, upload-time = "2026-12-17T10:11:14.784Z" },
 ]
 
 [[package]]

@@ -41,6 +41,9 @@ A library (ADR 0003), Python >= 3.14, part of the
 - `cli/`: `GrpcCliUnit`, the unit `cli` of `GrpcProject`, the domain of
   the commands, its modules as the tree goes: `grpc.py`, `GrpcCommandsUnit`
   and `grpc export`.
+- `contrib/otel/`, the extra `otel`, on ingot-otel: `GrpcOTelServersUnit` with
+  the metric, `GrpcOTelServer` telling it the duration of its calls by an
+  interceptor outside that of the errors.
 - `py_bootstrap/`: the domain `ingot-grpcio` of ak-py-bootstrap (entry point
   `py_bootstrap`), one directory per bootstrap with its templates and their
   test template under `tests/`, built on `ingots.py_bootstrap`: `contract`,

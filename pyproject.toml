@@ -46,6 +46,7 @@ changelog = "https://github.com/ak-ingots/ingot-grpcio/blob/main/CHANGELOG.md"
 ecosystem = "https://github.com/ak-ingots/ingots-libs"
 
 [project.optional-dependencies]
+otel = ["ingot-otel>=0.2.0,<0.3"]
 reflection = ["grpcio-reflection>=1.84,<2"]
 
 [project.entry-points.py_bootstrap]
@@ -74,6 +75,7 @@ dev = [
     "isort",
     "grpcio-reflection",
     "grpcio-tools>=1.84.1",
+    "ingot-otel>=0.2.0,<0.3",
     "mypy",
     "mypy-protobuf>=5.1.0",
     "types-grpcio>=1.84.0.20261021",
