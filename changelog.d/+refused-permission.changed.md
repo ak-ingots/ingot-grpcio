@@ -1,0 +1,1 @@
+An operation refused to its caller, `OperationPermissionsError`, is answered by `PERMISSION_DENIED`, no more `INTERNAL`. A policy of an application for this exception goes to the slot `permissions` of its errors unit: in another slot the class is refused.

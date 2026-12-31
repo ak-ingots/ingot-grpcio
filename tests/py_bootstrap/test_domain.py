@@ -259,7 +259,7 @@ class RunTestCase(unittest.TestCase):
             (PACKAGE, "shop.demo_shop.project", "DemoShop", "INGOT"),
         ):
             with self.subTest(module), built(PROJECT, params) as out:
-                self.run_tests(out, 2)
+                self.run_tests(out, 3)
                 lines = self.show(
                     out,
                     "from ingot_grpcio import GrpcProject",

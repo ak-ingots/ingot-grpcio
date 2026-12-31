@@ -7,6 +7,7 @@ __all__ = (
     "GrpcError",
     "GrpcErrorsUnit",
     "InternalGrpcErrorPolicy",
+    "PermissionsGrpcErrorPolicy",
     "ServerGrpcErrorHandler",
 )
 
@@ -17,6 +18,7 @@ from ingots.puer import Slot, Unit
 from .client_handler import ClientGrpcErrorHandler
 from .error import GrpcError
 from .internal import InternalGrpcErrorPolicy
+from .permissions import PermissionsGrpcErrorPolicy
 from .policies import BaseGrpcErrorPolicy
 from .server_handler import ServerGrpcErrorHandler
 from .static import BaseStaticGrpcErrorPolicy
@@ -27,8 +29,8 @@ class GrpcErrorsUnit(Unit):
     The policies of the project, each in a slot of its own, and their
     handlers: :attr:`server_handler` finds them by the class of an
     exception, :attr:`client_handler` turns a failed call into a
-    :class:`GrpcError`. :attr:`internal` takes every exception no other
-    policy takes::
+    :class:`GrpcError`. :attr:`permissions` takes the refusal of an operation,
+    :attr:`internal` every exception no other policy takes::
 
         class AppGrpcErrorsUnit(GrpcErrorsUnit):
             insufficient_funds = Slot(InsufficientFundsPolicy)
@@ -38,6 +40,7 @@ class GrpcErrorsUnit(Unit):
 
     server_handler = Slot(ServerGrpcErrorHandler)
     client_handler = Slot(ClientGrpcErrorHandler)
+    permissions = Slot(PermissionsGrpcErrorPolicy)
     internal = Slot(InternalGrpcErrorPolicy)
 
     _policies_by_exception: t.ClassVar[dict[type[Exception], str]]

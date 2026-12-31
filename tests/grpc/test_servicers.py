@@ -2,6 +2,7 @@ import typing as t
 import unittest
 from unittest import mock
 
+import grpc
 from grpc import aio
 from ingots.defaults.operations import (
     BaseOperation,
@@ -16,6 +17,7 @@ from ingots.defaults.operations import (
 from ingots.puer import Factory, Slot, Unit, create_entity
 from ingots.testing import ProjectFixture
 
+from ingot_grpcio.grpc.errors import GrpcError
 from ingot_grpcio.grpc.services import GrpcService
 
 from ..echo import (
@@ -99,6 +101,43 @@ class CallerTestCase(unittest.IsolatedAsyncioTestCase):
                 EchoRequest(text="hi"), metadata=(("caller", caller),), timeout=5
             )
             self.assertEqual(reply.text, f"hi, {caller}")
+
+    async def test_a_caller_refused_is_told_with_nothing_of_the_operation(
+        self,
+    ) -> None:
+        class RefusedEcho(GreetingEcho):
+            @t.override
+            async def _get_caller(self, context: Context) -> Caller:
+                return Caller(uid="mallory")
+
+        class RefusedGrpcServer(GreetingGrpcServer):
+            echo = GrpcService(tst_pb2_grpc.EchoStub, RefusedEcho)
+
+        class RefusedGrpcServersUnit(GreetingGrpcServersUnit):
+            default = Slot(RefusedGrpcServer)
+
+        class RefusedGrpcUnit(GreetingGrpcUnit):
+            servers = Slot(RefusedGrpcServersUnit)
+
+        class RefusedProject(GreetingProject):
+            grpc = Slot(RefusedGrpcUnit)
+
+        server = await serve(self, RefusedProject)
+        client = await connect(self, server.addresses[0])
+        with (
+            self.assertLogs("ingot_grpcio.grpc.errors.server_handler") as logs,
+            self.assertRaises(GrpcError) as raised,
+        ):
+            await client.echo.Unary(EchoRequest(text="hi"), timeout=5)
+        error = raised.exception
+        self.assertEqual(error.code, grpc.StatusCode.PERMISSION_DENIED)
+        self.assertEqual(
+            (error.message, error.domain, error.reason, error.metadata),
+            ("permission denied", "ingot_grpcio", "PERMISSION_DENIED", {}),
+        )
+        # an answer of the API, not a fault of the server
+        self.assertEqual([record.levelname for record in logs.records], ["INFO"])
+        self.assertIsNone(logs.records[0].exc_info)
 
     async def test_a_caller_no_one_tells_is_anonymous_and_may_nothing(self) -> None:
         project = await ProjectFixture(GreetingProject).create(self)
