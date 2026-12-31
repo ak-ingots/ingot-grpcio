@@ -5,6 +5,11 @@ to 0.8.0 on TestPyPI are the previous implementation.
 
 <!-- towncrier release notes start -->
 
+## [0.23.0] - 2026-12-31
+### Changed
+- An operation refused to its caller, `OperationPermissionsError`, is answered by `PERMISSION_DENIED`, no more `INTERNAL`. A policy of an application for this exception goes to the slot `permissions` of its errors unit: in another slot the class is refused.
+- Moved on to ingots 0.43.
+
 ## [0.22.0] - 2026-12-26
 ### Changed
 - Moved on to ingots 0.42.
