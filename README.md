@@ -385,6 +385,55 @@ client, which logs it at `DEBUG`. A subclass in
 `server_handler = Slot(...)` or `client_handler = Slot(...)` changes how,
 its logging for one (`_log()`).
 
+### Measure the calls
+
+The extra `otel` (`uv add "ingot-grpcio[otel]"`) tells the duration of the calls to
+OpenTelemetry by [ingot-otel](https://github.com/ak-ingots/ingot-otel), the
+application joining `OTelProject` and its units with those of this addon:
+
+```python
+class AppConfigs(GrpcOTelConfigs, OTelConfigs):
+    pass
+
+
+class AppSettingsUnit(GrpcSettingsUnit, OTelSettingsUnit):
+    configs = Slot(AppConfigs)
+
+
+class AppLoggingUnit(GrpcLoggingUnit, OTelLoggingUnit):
+    project: "AppProject"
+
+
+class AppGrpcServer(AppGrpcBinding, GrpcOTelServer):
+    pass
+
+
+class AppGrpcServersUnit(GrpcOTelServersUnit):
+    default = Slot(AppGrpcServer)
+
+
+class AppGrpcUnit(GrpcUnit):
+    servers = Slot(AppGrpcServersUnit)
+
+
+class AppProject(GrpcProject, OTelProject):
+    settings = Slot(AppSettingsUnit)
+    logging = Slot(AppLoggingUnit)
+    grpc = Slot(AppGrpcUnit)
+```
+
+The histogram is `rpc.server.call.duration` of the semantic conventions, by
+the method, `shop.v1.Orders/Get`, and the code of the answer, a stream timed
+to its end. `error.type` is told of the codes that are a fault of the server,
+`INTERNAL` or `DEADLINE_EXCEEDED`, not of `NOT_FOUND` nor of `CANCELLED`. A
+call of a method the server does not have is not told, nor one refused over
+`GRPC_DEFAULT_MAX_CONCURRENT_RPCS`; one whose reply cannot be serialized is
+told as `OK`, though its client gets `UNKNOWN`. Another server than the default one
+extends `BaseGrpcOTelServer` before its base, in the same unit.
+
+`GRPC_OTEL_DURATION_BUCKETS`, a config of `GrpcOTelConfigs`, sets the bounds of its
+buckets in seconds: `APP_GRPC_OTEL_DURATION_BUCKETS=0.1,1`.
+
 ### Bootstraps
 
 The addon ships bootstraps of [ak-py-bootstrap](https://ak-py-bootstrap.readthedocs.io/en/stable/)

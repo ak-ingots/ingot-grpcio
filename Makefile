@@ -7,7 +7,7 @@ SRC := ingot_grpcio tests examples perf
 
 PYTHONS ?= 3.14 3.15
 
-EXTRAS ?= reflection
+EXTRAS ?= reflection,otel
 
 AGAINST ?= origin/main
 
