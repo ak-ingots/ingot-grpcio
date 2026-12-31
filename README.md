@@ -356,7 +356,10 @@ class AppGrpcErrorsUnit(GrpcErrorsUnit):
 policy of its class or of its nearest base class with one. The server logs
 it at the `LOG_LEVEL` of the policy, `logging.INFO` by default, for an
 answer of the API, or `logging.WARNING` and up; `LOG_EXC_INFO = True` adds
-the traceback. Every other exception is logged at `ERROR` with its
+the traceback. An operation refused to its caller,
+`OperationPermissionsError` of ingots, is `PERMISSION_DENIED` by the policy of
+the slot `permissions`: replace that slot to answer it otherwise, since an
+exception has one policy. Every other exception is logged at `ERROR` with its
 traceback and reaches the client as `INTERNAL`, "internal error". Only
 when `GRPC_DEFAULT_IS_SEND_DEBUG_INFO` is on, for development, the server
 adds the text and traceback of an exception to its status in a
